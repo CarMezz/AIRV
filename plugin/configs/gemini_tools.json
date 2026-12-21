@@ -1,0 +1,605 @@
+[
+  {
+    "functionDeclarations": [
+      {
+        "name": "doctor",
+        "description": "Check AirV environment: version, Python version, bundled/system ffmpeg and ffprobe paths.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {}
+        }
+      },
+      {
+        "name": "probe",
+        "description": "Inspect media file metadata (duration, fps, width, height, codecs, streams, bitrate, size) via ffprobe.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "path": {
+              "type": "STRING",
+              "description": "Path to video, audio, or image file."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      },
+      {
+        "name": "create_project",
+        "description": "Create a non-destructive JSON timeline project file (.airv.json) for declarative multi-step video editing.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "project_path": {
+              "type": "STRING",
+              "description": "Output JSON project file path."
+            },
+            "width": {
+              "type": "INTEGER"
+            },
+            "height": {
+              "type": "INTEGER"
+            },
+            "fps": {
+              "type": "NUMBER"
+            },
+            "bg_color": {
+              "type": "STRING",
+              "description": "FFmpeg color name or #RRGGBB."
+            },
+            "sample_rate": {
+              "type": "INTEGER"
+            }
+          },
+          "required": [
+            "project_path"
+          ]
+        }
+      },
+      {
+        "name": "get_project",
+        "description": "Read the full JSON state of an AirV timeline project.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "project_path": {
+              "type": "STRING"
+            }
+          },
+          "required": [
+            "project_path"
+          ]
+        }
+      },
+      {
+        "name": "add_clip",
+        "description": "Add a video, image, or audio clip to an AirV timeline project.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "project_path": {
+              "type": "STRING"
+            },
+            "source": {
+              "type": "STRING",
+              "description": "Path to input media file."
+            },
+            "track": {
+              "type": "STRING",
+              "enum": [
+                "video",
+                "audio"
+              ]
+            },
+            "in_sec": {
+              "type": "NUMBER",
+              "description": "Source trim start in seconds."
+            },
+            "out_sec": {
+              "type": "NUMBER",
+              "description": "Source trim end in seconds.",
+              "nullable": true
+            },
+            "duration_sec": {
+              "type": "NUMBER",
+              "description": "Required for still images; optional override.",
+              "nullable": true
+            },
+            "start_sec": {
+              "type": "NUMBER",
+              "description": "Timeline placement for audio track (defaults to end).",
+              "nullable": true
+            },
+            "speed": {
+              "type": "NUMBER",
+              "description": "Playback speed multiplier (0.25 to 4.0)."
+            },
+            "volume": {
+              "type": "NUMBER",
+              "description": "Audio gain multiplier (0.0 to 4.0)."
+            },
+            "fade_in": {
+              "type": "NUMBER"
+            },
+            "fade_out": {
+              "type": "NUMBER"
+            },
+            "fit": {
+              "type": "STRING",
+              "enum": [
+                "contain",
+                "cover",
+                "stretch"
+              ]
+            },
+            "filter_preset": {
+              "type": "STRING",
+              "description": "Optional preset: grayscale, sepia, cinematic, warm, cool, vivid, blur, sharpen, hflip, vflip, loudnorm, denoise.",
+              "nullable": true
+            },
+            "custom_vf": {
+              "type": "STRING",
+              "description": "Optional raw FFmpeg video filter.",
+              "nullable": true
+            },
+            "custom_af": {
+              "type": "STRING",
+              "description": "Optional raw FFmpeg audio filter.",
+              "nullable": true
+            },
+            "clip_id": {
+              "type": "STRING",
+              "nullable": true
+            }
+          },
+          "required": [
+            "project_path",
+            "source"
+          ]
+        }
+      },
+      {
+        "name": "add_overlay",
+        "description": "Add a timed text or image/video PiP overlay to an AirV timeline project.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "project_path": {
+              "type": "STRING"
+            },
+            "kind": {
+              "type": "STRING",
+              "enum": [
+                "text",
+                "image"
+              ]
+            },
+            "text": {
+              "type": "STRING",
+              "nullable": true
+            },
+            "source": {
+              "type": "STRING",
+              "description": "Image path for kind=image.",
+              "nullable": true
+            },
+            "start_sec": {
+              "type": "NUMBER"
+            },
+            "end_sec": {
+              "type": "NUMBER",
+              "nullable": true
+            },
+            "x": {
+              "type": "STRING",
+              "description": "FFmpeg X expression or pixels."
+            },
+            "y": {
+              "type": "STRING",
+              "description": "FFmpeg Y expression or pixels."
+            },
+            "font_size": {
+              "type": "INTEGER"
+            },
+            "color": {
+              "type": "STRING"
+            },
+            "box_color": {
+              "type": "STRING",
+              "nullable": true
+            },
+            "font_file": {
+              "type": "STRING",
+              "nullable": true
+            },
+            "scale_w": {
+              "type": "INTEGER",
+              "description": "Target width for image overlay.",
+              "nullable": true
+            },
+            "overlay_id": {
+              "type": "STRING",
+              "nullable": true
+            }
+          },
+          "required": [
+            "project_path"
+          ]
+        }
+      },
+      {
+        "name": "add_filter",
+        "description": "Attach a global or per-clip visual/audio filter preset or raw FFmpeg vf/af expression.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "project_path": {
+              "type": "STRING"
+            },
+            "target": {
+              "type": "STRING",
+              "description": "'global' or a clip_id."
+            },
+            "preset": {
+              "type": "STRING",
+              "nullable": true
+            },
+            "vf": {
+              "type": "STRING",
+              "nullable": true
+            },
+            "af": {
+              "type": "STRING",
+              "nullable": true
+            }
+          },
+          "required": [
+            "project_path"
+          ]
+        }
+      },
+      {
+        "name": "edit_project",
+        "description": "Modify an AirV timeline project: remove clip/overlay, reorder video clips, or update canvas settings.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "project_path": {
+              "type": "STRING"
+            },
+            "action": {
+              "type": "STRING",
+              "enum": [
+                "remove_clip",
+                "remove_overlay",
+                "reorder_video",
+                "update_settings",
+                "clear_filters"
+              ]
+            },
+            "item_id": {
+              "type": "STRING",
+              "nullable": true
+            },
+            "order": {
+              "type": "ARRAY",
+              "items": {
+                "type": "STRING"
+              },
+              "description": "Ordered list of video clip_ids."
+            },
+            "settings": {
+              "type": "OBJECT",
+              "description": "Keys: width, height, fps, bg_color, sample_rate."
+            }
+          },
+          "required": [
+            "project_path",
+            "action"
+          ]
+        }
+      },
+      {
+        "name": "render_project",
+        "description": "Compile an AirV timeline JSON project into an FFmpeg command and render the output file (or dry_run to inspect command).",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "project_path": {
+              "type": "STRING"
+            },
+            "output_path": {
+              "type": "STRING"
+            },
+            "preset": {
+              "type": "STRING",
+              "description": "x264 preset (ultrafast..veryslow)."
+            },
+            "crf": {
+              "type": "INTEGER",
+              "description": "Quality 0-51 (lower is better)."
+            },
+            "vcodec": {
+              "type": "STRING"
+            },
+            "acodec": {
+              "type": "STRING"
+            },
+            "audio_bitrate": {
+              "type": "STRING"
+            },
+            "overwrite": {
+              "type": "BOOLEAN"
+            },
+            "dry_run": {
+              "type": "BOOLEAN"
+            }
+          },
+          "required": [
+            "project_path",
+            "output_path"
+          ]
+        }
+      },
+      {
+        "name": "quick_cut",
+        "description": "Fast one-shot trim of a media file between start_sec and end_sec.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "input_path": {
+              "type": "STRING"
+            },
+            "output_path": {
+              "type": "STRING"
+            },
+            "start_sec": {
+              "type": "NUMBER"
+            },
+            "end_sec": {
+              "type": "NUMBER",
+              "nullable": true
+            },
+            "reencode": {
+              "type": "BOOLEAN",
+              "description": "False uses stream copy (fast, keyframe-aligned); True is frame-accurate."
+            }
+          },
+          "required": [
+            "input_path",
+            "output_path"
+          ]
+        }
+      },
+      {
+        "name": "concat_videos",
+        "description": "Concatenate multiple video files in order, optionally normalizing resolution and fps.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "inputs": {
+              "type": "ARRAY",
+              "items": {
+                "type": "STRING"
+              },
+              "minItems": 1
+            },
+            "output_path": {
+              "type": "STRING"
+            },
+            "reencode": {
+              "type": "BOOLEAN"
+            },
+            "width": {
+              "type": "INTEGER",
+              "nullable": true
+            },
+            "height": {
+              "type": "INTEGER",
+              "nullable": true
+            },
+            "fps": {
+              "type": "NUMBER",
+              "nullable": true
+            }
+          },
+          "required": [
+            "inputs",
+            "output_path"
+          ]
+        }
+      },
+      {
+        "name": "resize_aspect",
+        "description": "Reframe a video to a target aspect ratio (16:9, 9:16, 1:1, 4:5) or explicit dimensions using pad, blur, crop, or stretch.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "input_path": {
+              "type": "STRING"
+            },
+            "output_path": {
+              "type": "STRING"
+            },
+            "aspect": {
+              "type": "STRING",
+              "description": "Preset: 16:9, 9:16, 1:1, 4:5.",
+              "nullable": true
+            },
+            "width": {
+              "type": "INTEGER",
+              "nullable": true
+            },
+            "height": {
+              "type": "INTEGER",
+              "nullable": true
+            },
+            "mode": {
+              "type": "STRING",
+              "enum": [
+                "pad",
+                "crop",
+                "blur",
+                "stretch"
+              ]
+            }
+          },
+          "required": [
+            "input_path",
+            "output_path"
+          ]
+        }
+      },
+      {
+        "name": "change_speed",
+        "description": "Change video and audio playback speed (0.25x to 8x) with pitch-preserving audio.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "input_path": {
+              "type": "STRING"
+            },
+            "output_path": {
+              "type": "STRING"
+            },
+            "speed": {
+              "type": "NUMBER",
+              "description": "Multiplier (>1 faster, <1 slower)."
+            },
+            "drop_audio": {
+              "type": "BOOLEAN"
+            }
+          },
+          "required": [
+            "input_path",
+            "output_path",
+            "speed"
+          ]
+        }
+      },
+      {
+        "name": "burn_subtitles",
+        "description": "Hardcode .srt or .ass subtitles onto a video file.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "input_path": {
+              "type": "STRING"
+            },
+            "subtitle_path": {
+              "type": "STRING"
+            },
+            "output_path": {
+              "type": "STRING"
+            },
+            "force_style": {
+              "type": "STRING",
+              "description": "ASS force_style override, e.g. 'FontSize=24,PrimaryColour=&H00FFFFFF'.",
+              "nullable": true
+            }
+          },
+          "required": [
+            "input_path",
+            "subtitle_path",
+            "output_path"
+          ]
+        }
+      },
+      {
+        "name": "extract_audio",
+        "description": "Extract audio track from a video file (mp3, wav, aac, flac) for speech-to-text or editing.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "input_path": {
+              "type": "STRING"
+            },
+            "output_path": {
+              "type": "STRING"
+            },
+            "sample_rate": {
+              "type": "INTEGER"
+            },
+            "mono": {
+              "type": "BOOLEAN"
+            }
+          },
+          "required": [
+            "input_path",
+            "output_path"
+          ]
+        }
+      },
+      {
+        "name": "extract_frames",
+        "description": "Extract key frames as PNG/JPG images so vision-capable AI agents can inspect the video.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "input_path": {
+              "type": "STRING"
+            },
+            "output_dir": {
+              "type": "STRING"
+            },
+            "timestamps": {
+              "type": "ARRAY",
+              "items": {
+                "type": "NUMBER"
+              },
+              "description": "Specific timestamps in seconds."
+            },
+            "fps": {
+              "type": "NUMBER",
+              "description": "Extract at fixed frames per second.",
+              "nullable": true
+            },
+            "max_width": {
+              "type": "INTEGER"
+            },
+            "format": {
+              "type": "STRING",
+              "enum": [
+                "jpg",
+                "png"
+              ]
+            }
+          },
+          "required": [
+            "input_path",
+            "output_dir"
+          ]
+        }
+      },
+      {
+        "name": "contact_sheet",
+        "description": "Generate a single tiled preview grid image from a video so AI vision models can inspect an entire video cheaply in one call.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "input_path": {
+              "type": "STRING"
+            },
+            "output_path": {
+              "type": "STRING"
+            },
+            "cols": {
+              "type": "INTEGER"
+            },
+            "rows": {
+              "type": "INTEGER"
+            },
+            "tile_width": {
+              "type": "INTEGER"
+            }
+          },
+          "required": [
+            "input_path",
+            "output_path"
+          ]
+        }
+      }
+    ]
+  }
+]

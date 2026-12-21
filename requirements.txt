@@ -1,0 +1,5 @@
+# Zero runtime Python dependencies — standard library only.
+# FFmpeg & ffprobe are required at runtime (bundled automatically by GitHub Actions into airv.exe).
+#
+# Optional build dependency for creating airv.exe locally:
+# pyinstaller>=6.0

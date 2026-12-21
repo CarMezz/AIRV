@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "airv": {
+      "command": "C:/path/to/airv.exe",
+      "args": ["mcp"]
+    }
+  }
+}
