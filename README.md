@@ -46,14 +46,6 @@
    airv.exe schema --format mcp        # MCP
    ```
 
-## Сборка `.exe` через GitHub Actions
-
-Файл [`.github/workflows/build-exe.yml`](.github/workflows/build-exe.yml) автоматически:
-1. Гоняет unit-тесты.
-2. Скачивает `ffmpeg.exe` и `ffprobe.exe` и вшивает их внутрь `airv.exe`.
-3. Собирает `dist/airv.exe` и архив `airv-windows-x64.zip` (с папкой `plugin/`).
-4. При пуше тега `v*` публикует GitHub Release.
-
 ## Локальный запуск из исходников
 
 ```bash
