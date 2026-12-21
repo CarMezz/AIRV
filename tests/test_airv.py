@@ -90,5 +90,32 @@ class AirVTests(unittest.TestCase):
         self.assertFalse(lines[2]["result"]["isError"])
 
 
+    def test_activity_feed_and_gui_import(self) -> None:
+        import os
+        from airv import activity, gui
+
+        with tempfile.TemporaryDirectory() as tmp:
+            log_file = str(Path(tmp) / "activity.jsonl")
+            old = os.environ.get("AIRV_ACTIVITY_FILE")
+            os.environ["AIRV_ACTIVITY_FILE"] = log_file
+            try:
+                engine.dispatch_tool("doctor", {}, source="mcp")
+                events, offset = activity.read_events(0)
+                self.assertEqual(len(events), 2)
+                self.assertEqual(events[0]["event"], "start")
+                self.assertEqual(events[0]["source"], "mcp")
+                self.assertEqual(events[1]["event"], "end")
+                self.assertTrue(events[1]["ok"])
+                self.assertGreater(offset, 0)
+                activity.clear_events()
+                self.assertEqual(activity.read_events(0)[0], [])
+            finally:
+                if old is None:
+                    os.environ.pop("AIRV_ACTIVITY_FILE", None)
+                else:
+                    os.environ["AIRV_ACTIVITY_FILE"] = old
+        self.assertTrue(callable(gui.run_gui))
+
+
 if __name__ == "__main__":
     unittest.main()

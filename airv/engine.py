@@ -1024,11 +1024,48 @@ TOOL_DISPATCH = {
 }
 
 
-def dispatch_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
+def dispatch_tool(name: str, arguments: dict[str, Any] | None = None, source: str = "cli") -> dict[str, Any]:
+    import time
+    from .activity import emit_event, summarize_args
+
     fn = TOOL_DISPATCH.get(name)
     if fn is None:
         raise AirVError(f"Unknown tool: {name}")
+    call_id = uuid.uuid4().hex[:8]
+    summary = summarize_args(arguments)
+    t0 = time.monotonic()
+    emit_event(event="start", tool=name, source=source, call_id=call_id, summary=summary)
     try:
-        return fn(**(arguments or {}))
+        result = fn(**(arguments or {}))
     except TypeError as exc:
-        raise AirVError(f"Invalid arguments for '{name}': {exc}") from exc
+        err = f"Invalid arguments for '{name}': {exc}"
+        emit_event(
+            event="end",
+            tool=name,
+            source=source,
+            call_id=call_id,
+            ok=False,
+            duration_ms=int((time.monotonic() - t0) * 1000),
+            error=err,
+        )
+        raise AirVError(err) from exc
+    except Exception as exc:
+        emit_event(
+            event="end",
+            tool=name,
+            source=source,
+            call_id=call_id,
+            ok=False,
+            duration_ms=int((time.monotonic() - t0) * 1000),
+            error=str(exc),
+        )
+        raise
+    emit_event(
+        event="end",
+        tool=name,
+        source=source,
+        call_id=call_id,
+        ok=True,
+        duration_ms=int((time.monotonic() - t0) * 1000),
+    )
+    return result

@@ -41,7 +41,7 @@ def _handle_request(msg: dict[str, Any]) -> dict[str, Any] | None:
         name = params.get("name", "")
         arguments = params.get("arguments") or {}
         try:
-            data = dispatch_tool(name, arguments)
+            data = dispatch_tool(name, arguments, source="mcp")
             return {
                 "jsonrpc": "2.0",
                 "id": msg_id,
@@ -105,9 +105,29 @@ def _write_message(stream, payload: dict[str, Any], framing: str) -> None:
     stream.flush()
 
 
+def _open_std_binary(kind: str):
+    """Ensure binary stdin/stdout exist even in Windows PyInstaller console=False builds."""
+    stream = sys.stdin if kind == "in" else sys.stdout
+    if stream is not None and getattr(stream, "buffer", None) is not None:
+        return stream.buffer
+    if sys.platform == "win32":
+        import ctypes
+        import msvcrt
+        import os
+
+        std_id = -10 if kind == "in" else -11
+        handle = ctypes.windll.kernel32.GetStdHandle(std_id)
+        if handle and handle != -1:
+            mode = "rb" if kind == "in" else "wb"
+            flags = os.O_RDONLY if kind == "in" else os.O_WRONLY
+            fd = msvcrt.open_osfhandle(handle, flags)
+            return os.fdopen(fd, mode, buffering=0)
+    raise RuntimeError(f"Standard {kind} stream is unavailable.")
+
+
 def run_stdio_server() -> int:
-    in_buf = sys.stdin.buffer
-    out_buf = sys.stdout.buffer
+    in_buf = _open_std_binary("in")
+    out_buf = _open_std_binary("out")
     while True:
         try:
             msg, framing = _read_message(in_buf)

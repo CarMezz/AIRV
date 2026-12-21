@@ -14,9 +14,31 @@ from .mcp_server import run_stdio_server
 from .schemas import TOOL_DEFS, export_schemas
 
 
-def _configure_stdio_utf8() -> None:
+def _ensure_std_streams() -> None:
+    """Attach inherited pipe handles in Windows console=False PyInstaller builds."""
+    if sys.platform == "win32":
+        import ctypes
+        import io
+        import msvcrt
+        import os
+
+        kernel32 = ctypes.windll.kernel32
+        for attr, std_id, mode, flags in (
+            ("stdin", -10, "r", os.O_RDONLY),
+            ("stdout", -11, "w", os.O_WRONLY),
+            ("stderr", -12, "w", os.O_WRONLY),
+        ):
+            if getattr(sys, attr) is None:
+                handle = kernel32.GetStdHandle(std_id)
+                if handle and handle != -1:
+                    try:
+                        fd = msvcrt.open_osfhandle(handle, flags)
+                        raw = os.fdopen(fd, mode + "b", buffering=0)
+                        setattr(sys, attr, io.TextIOWrapper(raw, encoding="utf-8", errors="replace", line_buffering=(attr != "stdin")))
+                    except OSError:
+                        pass
     for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
+        if stream is not None and hasattr(stream, "reconfigure"):
             try:
                 stream.reconfigure(encoding="utf-8")
             except Exception:  # noqa: BLE001
@@ -57,7 +79,7 @@ def _make_handler() -> type[BaseHTTPRequestHandler]:
             raw = self.rfile.read(length) if length else b"{}"
             try:
                 args = json.loads(raw.decode("utf-8")) if raw.strip() else {}
-                res = dispatch_tool(tool_name, args)
+                res = dispatch_tool(tool_name, args, source="http")
                 self._send_json(200, {"ok": True, "result": res})
             except json.JSONDecodeError as exc:
                 self._send_json(400, {"ok": False, "error": f"Invalid JSON: {exc}"})
@@ -74,13 +96,17 @@ def _print_json(data: Any) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    _configure_stdio_utf8()
+    _ensure_std_streams()
     parser = argparse.ArgumentParser(
         prog="airv",
         description="AirV — AI-native headless video editor & universal MCP/OpenAPI plugin.",
     )
     parser.add_argument("--version", action="version", version=f"airv {__version__}")
     sub = parser.add_subparsers(dest="command")
+
+    p_gui = sub.add_parser("gui", help="Launch compact live-monitor GUI + embedded HTTP/OpenAPI server (default).")
+    p_gui.add_argument("--host", default="127.0.0.1")
+    p_gui.add_argument("--port", type=int, default=8765)
 
     sub.add_parser("mcp", help="Run universal MCP stdio server (JSON-RPC 2.0).")
     sub.add_parser("doctor", help="Check AirV runtime and ffmpeg/ffprobe availability.")
@@ -102,9 +128,12 @@ def main(argv: list[str] | None = None) -> int:
     p_serve.add_argument("--port", type=int, default=8765)
 
     args = parser.parse_args(argv)
-    if args.command is None:
-        parser.print_help()
-        return 0
+    if args.command is None or args.command == "gui":
+        from .gui import run_gui
+
+        host = getattr(args, "host", "127.0.0.1")
+        port = getattr(args, "port", 8765)
+        return run_gui(host=host, port=port, make_http_handler=_make_handler)
 
     try:
         if args.command == "mcp":
@@ -121,11 +150,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "call":
             raw = sys.stdin.read() if args.args == "-" else args.args
             payload = json.loads(raw) if raw.strip() else {}
-            _print_json({"ok": True, "result": dispatch_tool(args.tool, payload)})
+            _print_json({"ok": True, "result": dispatch_tool(args.tool, payload, source="cli")})
             return 0
         if args.command == "serve":
             server = ThreadingHTTPServer((args.host, args.port), _make_handler())
-            sys.stderr.write(f"AirV HTTP/OpenAPI server listening on http://{args.host}:{args.port}\n")
+            if sys.stderr is not None:
+                sys.stderr.write(f"AirV HTTP/OpenAPI server listening on http://{args.host}:{args.port}\n")
             try:
                 server.serve_forever()
             except KeyboardInterrupt:

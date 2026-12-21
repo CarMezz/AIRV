@@ -2,6 +2,7 @@
   "name": "airv",
   "displayName": "AirV Video Editor",
   "version": "0.1.0",
+  "logo": "assets/airv.png",
   "description": "AI-native headless video editor: non-destructive JSON timeline, FFmpeg rendering, contact sheets, subtitles, and universal MCP/OpenAPI/CLI tools for any LLM.",
   "suggestedPrompts": [
     "Probe video.mp4 and make a 4x3 contact sheet so we can plan cuts",

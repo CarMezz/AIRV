@@ -11,12 +11,25 @@ if vendor_bin.is_dir():
         if candidate.is_file():
             binaries.append((str(candidate), "bin"))
 
+datas = []
+ico = Path("assets") / "airv.ico"
+if ico.is_file():
+    datas.append((str(ico), "assets"))
+
 a = Analysis(
     ["main.py"],
     pathex=[],
     binaries=binaries,
-    datas=[],
-    hiddenimports=["airv", "airv.cli", "airv.engine", "airv.mcp_server", "airv.schemas"],
+    datas=datas,
+    hiddenimports=[
+        "airv",
+        "airv.activity",
+        "airv.cli",
+        "airv.engine",
+        "airv.gui",
+        "airv.mcp_server",
+        "airv.schemas",
+    ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -36,13 +49,14 @@ exe = EXE(
     a.datas,
     [],
     name="airv",
+    icon=str(ico) if ico.is_file() else None,
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
     upx_exclude=[],
     runtime_tmpdir=None,
-    console=True,
+    console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
